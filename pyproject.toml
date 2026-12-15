@@ -49,7 +49,10 @@ image = [
 ]
 dev = [
   "pytest>=8.2",
-  "ruff>=0.5",
+  # Pinned: ruff 0.16 expanded the implicit default rule set from E4/E7/E9/F
+  # (~59 rules) to ~413 rules, so an unpinned ruff turns previously clean code
+  # into 200+ lint findings and also changed `ruff format` output.
+  "ruff==0.15.0",
   "mcp>=1.12,<2",
   # Official httpx successor (github.com/pydantic/httpx2, Tom Christie / Pydantic Services);
   # starlette>=1.2 testclient imports httpx2 and deprecates httpx.
