@@ -14,7 +14,6 @@
 
 - Design spec: `docs/superpowers/specs/2026-06-09-cafe-dessert-reference-template-ad-generator-design.md`
 - Course alignment: `docs/reference/class-materials-alignment.md`
-- Short execution plan: `.omx/plans/part4-next-implementation-plan.md`
 
 ## File structure
 

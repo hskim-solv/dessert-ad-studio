@@ -11,6 +11,10 @@ logs/
 graphify-out/
 .agents/
 .codex/
+.claude/
+.omx/
+AGENTS.md
+CLAUDE.md
 .playwright-cli/
 .serena/
 .superpowers/
@@ -18,12 +22,7 @@ graphify-out/
 models/**/1/model.onnx
 models/**/1/*.plan
 models/**/1/*.engine
-.omx/logs/
-.omx/state/
-.omx/runtime/
 *.log
 .DS_Store
-
-.omx/metrics.json
 
 *.egg-info/
