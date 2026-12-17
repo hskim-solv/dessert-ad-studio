@@ -1,10 +1,31 @@
 # Dessert Ad Studio
 
+**상품 사진 한 장과 짧은 요청으로 광고 문구 3안 · 광고 이미지 · 한글 배너 PNG를 만들어 주는 생성형 AI 서비스입니다.**
+
 Small-business ad banner studio for cafe, bakery, and local-store owners.
 
 The app turns a product photo and a short marketing request into Korean ad copy,
 a generated or composed visual, and a downloadable banner with deterministic
 Korean text overlay.
+
+| 5초 요약 | 내용 |
+|---|---|
+| **무엇을 만드나** | Streamlit 스튜디오에서 상품 사진 + 요청 → 광고 문구 후보 → 이미지 생성 → 결정형(deterministic) 한글 오버레이 → 배너 PNG 다운로드 |
+| **엔지니어링 초점** | LangGraph 승인·중단 컨트롤 플레인, 로컬 도구 스위트(MCP), pgvector 검색, trace·run metrics(민감정보 제거), eval 게이트를 CI 단계로 연결 |
+| **이번에 다시 돌린 결과** | `pytest -q` → **293 passed, 1 skipped** · `ruff check`/`format --check` 통과 · API `/generate` 스모크 통과 (2026-12-17, Python 3.12 로컬) |
+| **주장하지 않는 것** | 유료 프로바이더 이미지 편집 품질(최신 canary는 지연 초과로 실패), 프로덕션 인증·감사 보존, 실사용 트래픽 품질 |
+| **먼저 볼 문서** | [증거 색인](docs/evidence/README.md) · [아키텍처](#architecture) · [ADR 18건](docs/adr) · [최종 목표](docs/reference/dessert-ad-studio-final-outcome.md) |
+
+## 빠른 실행 (키 없이)
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"
+uvicorn api.main:app --reload --port 8000      # API
+streamlit run app/streamlit_app.py             # 스튜디오 (http://localhost:8501)
+pytest -q                                      # 회귀 테스트
+```
+
+기본 백엔드는 mock이라 API 키 없이 끝까지 돌아갑니다. 선택 사항(OpenAI·FLUX.2·Redis/RQ·pgvector·Kubernetes)은 [증거 색인](docs/evidence/README.md)과 `docker-compose*.yml`에 있습니다.
 
 Final portfolio target: a production-grade Agentic RAG workflow for
 small-business ad generation. The current multimodal ad workflow remains the
@@ -25,7 +46,19 @@ Small business owners often need SNS banners, menu images, and promotion copy, b
 5. Render headline, price, and CTA with a PIL overlay.
 6. Download the finished PNG banner.
 
-## Current Verification Scope
+## 검증 범위 (한눈에)
+
+| 층 | 현재 상태 | 근거 |
+|---|---|---|
+| 결정형 한글 오버레이·배너 생성 | 통과 (로컬, 키 없이) | `pytest -q`, `scripts/build_demo_gallery.py` |
+| 마케팅 가이드 검색·pgvector | 10-sample 셋에서 category hit rate 1.00, pgvector hybrid precision 1.00 | [rag-baseline](docs/evidence/rag-baseline.md) · [pgvector-retrieval](docs/evidence/pgvector-retrieval.md) |
+| Agentic RAG 컨트롤 플레인 | 로컬 1차 게이트: 승인 체크포인트 8개, worker 체크포인트 9개, SSE/WebSocket 9 이벤트, SQLite replay 9 체크포인트 | [agentic-rag-graph](docs/evidence/agentic-rag-graph.md) · [streaming](docs/evidence/agentic-rag-streaming.md) |
+| 평가·가드레일 | golden 13케이스에서 faithfulness·relevancy·context precision/recall 모두 1.00, promptfoo 9 assertions 0 failures, CI 단계로 연결 | [agentic-rag-eval-guardrail](docs/evidence/agentic-rag-eval-guardrail.md) |
+| 배포 증거 | Docker Compose 스모크, Redis/RQ 작업 경로, Postgres 히스토리(민감정보 제거), Kustomize + `kind` 스모크(`/generate` 통과) | [증거 색인](docs/evidence/README.md) |
+| **프로바이더 이미지 편집 품질** | **증명 안 됨** — 최신 `gpt-image-2` canary는 비용·ROI·텍스트 검사는 통과했지만 지연 30초 초과로 실패 | [openai-image-edit-preservation](docs/evidence/openai-image-edit-preservation.md) |
+
+<details>
+<summary>전체 검증 목록과 남은 구멍 (펼치기)</summary>
 
 Verified:
 
@@ -116,6 +149,8 @@ Known gaps:
 - Current eval sets are demo-scale and need a larger real/product-like scenario
   matrix before broader quality claims.
 
+</details>
+
 ## Core Features
 
 - Upload-centered Streamlit Studio UI
@@ -136,6 +171,21 @@ The core service boundary is FastAPI. Streamlit is the reviewer-facing upload
 studio, while retrieval, product analysis, copy/image generation, deterministic
 Korean overlay, async state, tracing, evals, and deployment evidence are kept as
 separate verifiable layers.
+
+```mermaid
+flowchart LR
+  ui["Streamlit 스튜디오<br/>업로드 · 수정 요청 · 다운로드"] --> api["FastAPI<br/>POST /generate"]
+  api --> graph["LangGraph 컨트롤 플레인<br/>typed state · 승인 · 재개"]
+  graph --> ret["마케팅 가이드 검색<br/>키워드 / pgvector"]
+  graph --> tools["로컬 도구 스위트<br/>문서검색 · SQL · 내부 API"]
+  graph --> copy["광고 문구<br/>mock / OpenAI"]
+  graph --> img["이미지 생성<br/>mock / OpenAI / FLUX.2"]
+  copy --> overlay["결정형 한글 오버레이<br/>PIL"]
+  img --> overlay
+  overlay --> out["배너 PNG"]
+  graph --> obs["trace · run metrics<br/>redacted"]
+  graph --> gates["eval 게이트<br/>golden · promptfoo · guardrail"]
+```
 
 ## Quick Start
 
