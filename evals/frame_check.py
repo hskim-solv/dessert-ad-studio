@@ -4,8 +4,9 @@ Run python evals/frame_check.py. Optional stdout with --ppm is a pixel diagram.
 AI-assisted synthetic fixtures, no game assets or model calls.
 """
 import sys
+from typing import NamedTuple
 
-from price_region_audit import Frame, audit
+from price_region_audit import Audit, Frame, audit
 
 BG = "111e35"
 COLORS = dict(zip(" bxgmwk", [BG, "6b9fbc", "acebfc", "16b6af", "69e3bd", "f4ffff", "edb158"]))
@@ -69,6 +70,41 @@ ORIGINS = (None, (28, 4), None, (30, 3), (27, 4), None, (29, 3), (30, 4), (30, 4
 STAMP = ("...k...", "...k...", "...w...", "kkwwwkk", "...w...", "...k...", "...k...")
 
 
+# Work orders specify centers in canvas coordinates, independent of ORIGINS.
+CENTERS = (None, (31, 7), None, (33, 6), (30, 7), None, (32, 6), (33, 7), (33, 7), (33, 7))
+
+
+class FrameReview(NamedTuple):
+    pixels: Audit
+    order_mismatches: int
+
+    @property
+    def accepted(self):
+        return self.pixels.accepted and self.order_mismatches == 0
+
+
+def review_frame(original, output, patch, center):
+    """Check the sheet against the requested cross, then require a matching output."""
+    left, top, right, bottom = BOX
+    if center is not None:
+        if (not isinstance(center, (tuple, list)) or len(center) != 2
+                or any(type(v) is not int for v in center)
+                or not left + 3 <= center[0] < right - 3
+                or not top + 3 <= center[1] < bottom - 3):
+            raise ValueError("Expected a full cross inside the edit box")
+    pixels = audit(original, output, BOX, patch)
+    mismatches = 0
+    for i in range(patch.width * patch.height):
+        y, x = divmod(i, patch.width)
+        expected = BG
+        if center is not None:
+            dx, dy = abs(x + left - center[0]), abs(y + top - center[1])
+            if min(dx, dy) == 0 and max(dx, dy) <= 3:
+                expected = COLORS["w" if max(dx, dy) <= 1 else "k"]
+        mismatches += patch.rgb[3 * i:3 * i + 3].hex() != expected
+    return FrameReview(pixels, mismatches)
+
+
 def approved(case):
     patch = [BG] * (11 * 12)
     if ORIGINS[case] is not None:
@@ -116,13 +152,15 @@ def run(ppm=False):
         if case == 9 and sorted(output) != sorted(candidate(original, 8)):
             raise AssertionError("Matched pair must have identical color counts")
         patch = approved(case)
-        result = audit(frame(original), frame(output), BOX, patch)
+        check = review_frame(frame(original), frame(output), patch, CENTERS[case])
+        result = check.pixels
         changed = sum(a != b for a, b in zip(original, output, strict=True))
-        if (changed, *result) != expected or result.accepted != (case in (0, 1, 6, 8)):
-            raise AssertionError((case, changed, result, expected))
+        if ((changed, *result) != expected or check.order_mismatches
+                or check.accepted != (case in (0, 1, 6, 8))):
+            raise AssertionError((case, changed, check, expected))
         if not ppm:
             print(case, changed, result.changed_outside, result.mismatched_price,
-                  "pass" if result.accepted else "hold")
+                  "pass" if check.accepted else "hold")
         elif case in (4, 7, 8, 9):
             if rows:
                 rows.append(b"\xff" * len(rows[0]))
