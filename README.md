@@ -8,6 +8,12 @@ The app turns a product photo and a short marketing request into Korean ad copy,
 a generated or composed visual, and a downloadable banner with deterministic
 Korean text overlay.
 
+### JPEG 재압축과 실제 흠집을 구분하는 실험
+
+[개발용과 평가용 상품을 분리한 검사](docs/product-integrity/case.md)에서 정상 검토 요청은 8/12에서 1/12로, 결함 누락은 4/12에서 0/12로 줄었습니다. 남은 케이크 오탐과 긁힘의 픽셀 차이를 직접 재현할 수 있습니다. 정렬된 합성 이미지에 한정한 결과입니다.
+
+`uv run --python 3.12 evals/product_integrity/check.py`
+
 ### 가격 수정 후 상품 영역까지 바뀌었는지 확인하기
 
 [독립 검사 코드](evals/price_region_audit.py) · `python evals/price_region_audit.py` (Python 3.10+, 표준 라이브러리)

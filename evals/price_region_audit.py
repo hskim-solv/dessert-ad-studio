@@ -4,6 +4,7 @@ Run from the repository root: python evals/price_region_audit.py
 No model, network, fonts or customer assets. The caller supplies an independently
 approved half-open price rectangle (left, top, right, bottom), not an edit mask.
 """
+
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -41,12 +42,12 @@ def audit(original, candidate, box, approved_patch):
     for y in range(original.height):
         for x in range(original.width):
             i = 3 * (y * original.width + x)
-            actual = candidate.rgb[i:i + 3]
+            actual = candidate.rgb[i : i + 3]
             if left <= x < right and top <= y < bottom:
                 j = 3 * ((y - top) * approved_patch.width + x - left)
-                inside += actual != approved_patch.rgb[j:j + 3]
+                inside += actual != approved_patch.rgb[j : j + 3]
             else:
-                outside += actual != original.rgb[i:i + 3]
+                outside += actual != original.rgb[i : i + 3]
     return Audit(outside, inside)
 
 
@@ -57,9 +58,11 @@ def run():
     new = [".......", "....#..", "....#..", "....#..", "....#..", "....#..", "......."]
 
     def frame(rows):
-        return Frame(len(rows[0]), len(rows), b"".join(
-            b"RGB" if p == "#" else b"..." for row in rows for p in row
-        ))
+        return Frame(
+            len(rows[0]),
+            len(rows),
+            b"".join(b"RGB" if p == "#" else b"..." for row in rows for p in row),
+        )
 
     original, correct, patch = frame(old), frame(new), frame([".#."] * 5)
     for label, image, expected in [

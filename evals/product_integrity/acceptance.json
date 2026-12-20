@@ -1,0 +1,13 @@
+{
+  "rule": "A price change with or without JPEG recompression passes. A cut, scratch or missing fleck on the product requires human review, even after recompression.",
+  "dev": ["cookie", "bar"],
+  "evaluation": ["slice", "macaron", "cup", "sandwich"],
+  "expected": {
+    "price_only": "pass",
+    "jpeg_80": "pass",
+    "jpeg_45": "pass",
+    "cut": "review",
+    "scratch": "review",
+    "fleck": "review"
+  }
+}
