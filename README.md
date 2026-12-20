@@ -8,6 +8,14 @@ The app turns a product photo and a short marketing request into Korean ad copy,
 a generated or composed visual, and a downloadable banner with deterministic
 Korean text overlay.
 
+### 가격 수정 후 상품 영역까지 바뀌었는지 확인하기
+
+[독립 검사 코드](evals/price_region_audit.py) · `python evals/price_region_audit.py` (Python 3.10+, 표준 라이브러리)
+
+가격 영역 밖은 원본 RGB와, 안쪽은 배경을 포함한 승인본과 대조합니다. 숫자 8을 1로 바꾸는 7×7 합성 예제에서 정상본은 통과했고, 이전 획 한 픽셀이 남은 경우는 보류했습니다. 정상본의 49개 위치를 한 곳씩 바꾼 입력 49건도 모두 보류했습니다.
+
+적용 범위는 위치가 고정된 무손실 출력입니다. 승인본이 잘못되면 가격 의미 오류를 잡을 수 없고, JPEG 재압축도 차이로 검출합니다. AI 도구로 작성·실행한 독립 검사 예제이며 앱 전체나 실제 사진에 대한 성능 측정은 포함하지 않습니다.
+
 | 5초 요약 | 내용 |
 |---|---|
 | **무엇을 만드나** | Streamlit 스튜디오에서 상품 사진 + 요청 → 광고 문구 후보 → 이미지 생성 → 결정형(deterministic) 한글 오버레이 → 배너 PNG 다운로드 |
