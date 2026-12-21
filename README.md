@@ -14,6 +14,8 @@ Korean text overlay.
 
 `uv run --python 3.12 evals/product_integrity/check.py`
 
+[저대비 흠집 검증](docs/product-integrity/low-contrast.md)에서는 새 합성 상품 네 종류의 손상 72건 중 14건이 압축 후 정상본과 파일 전체가 같았다. 압축 직전 수정본을 추가한 조건과 결과물만 비교한 조건을 분리했다.
+
 ### 가격 수정 후 상품 영역까지 바뀌었는지 확인하기
 
 [독립 검사 코드](evals/price_region_audit.py) · `python evals/price_region_audit.py` (Python 3.10+, 표준 라이브러리)
